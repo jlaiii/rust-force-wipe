@@ -210,6 +210,22 @@
         .wipe-status.current { color: var(--accent); background: var(--accent-glow); }
         .wipe-status.future { color: var(--text-muted); }
 
+        /* Local Time */
+        .local-time {
+            text-align: center;
+            padding: 12px 20px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .local-time strong {
+            color: var(--text);
+            font-weight: 600;
+        }
+
         /* Footer */
         footer {
             text-align: center;
@@ -238,6 +254,10 @@
             <h1>RUST Force Wipe</h1>
             <p class="subtitle">Track official server wipes — first Thursday of every month</p>
         </header>
+
+        <div class="local-time">
+            🕐 Your local time: <strong id="local-time-display">--</strong> (<span id="user-timezone">--</span>)
+        </div>
 
         <div class="timer-card">
             <div class="timer-label">Next Force Wipe In</div>
@@ -319,13 +339,48 @@
             return `${seconds}s`;
         }
 
+        function getUserTimezone() {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone;
+        }
+
+        function getLocalTimeOffset() {
+            const now = new Date();
+            const offset = -now.getTimezoneOffset();
+            const sign = offset >= 0 ? '+' : '-';
+            const hours = Math.floor(Math.abs(offset) / 60);
+            const mins = Math.abs(offset) % 60;
+            return `UTC${sign}${hours}${mins > 0 ? ':' + String(mins).padStart(2, '0') : ''}`;
+        }
+
         function formatDate(date) {
             return date.toLocaleDateString('en-US', {
                 weekday: 'short',
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric'
-            }) + ' 19:00 UTC';
+            });
+        }
+
+        function formatDateTimeLocal(date) {
+            return date.toLocaleString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+                timeZoneName: 'short'
+            });
+        }
+
+        function formatTimeLocal(date) {
+            return date.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+                timeZoneName: 'short'
+            });
         }
 
         function updateTimer() {
@@ -346,18 +401,22 @@
             
             if (!nextWipe || !prevWipe) return;
             
+            // Update local time display
+            document.getElementById('local-time-display').textContent = formatTimeLocal(now);
+            document.getElementById('user-timezone').textContent = getUserTimezone() + ' (' + getLocalTimeOffset() + ')';
+
             // Update countdown
             const toNext = nextWipe - now;
             document.getElementById('days').textContent = Math.floor(toNext / (1000 * 60 * 60 * 24));
             document.getElementById('hours').textContent = Math.floor((toNext / (1000 * 60 * 60)) % 24);
             document.getElementById('minutes').textContent = Math.floor((toNext / (1000 * 60)) % 60);
             document.getElementById('seconds').textContent = Math.floor((toNext / 1000) % 60);
-            document.getElementById('next-wipe-date').textContent = formatDate(nextWipe);
+            document.getElementById('next-wipe-date').textContent = formatDateTimeLocal(nextWipe);
             
             // Update previous wipe stats
             const sincePrev = now - prevWipe;
             document.getElementById('prev-time').textContent = formatTimeDiff(sincePrev) + ' ago';
-            document.getElementById('prev-date').textContent = formatDate(prevWipe);
+            document.getElementById('prev-date').textContent = formatDateTimeLocal(prevWipe);
             document.getElementById('elapsed-time').textContent = formatTimeDiff(sincePrev);
             
             // Build history
@@ -382,7 +441,7 @@
                 
                 item.innerHTML = `
                     <div>
-                        <div class="wipe-date-text">${formatDate(wipe)}</div>
+                        <div class="wipe-date-text">${formatDateTimeLocal(wipe)}</div>
                         <div class="wipe-ago">${timeText}</div>
                     </div>
                     <div class="wipe-status ${statusClass}">${statusText}</div>
