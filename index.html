@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RUST Force Wipe Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --card: #111118;
+            --card-hover: #16161f;
+            --border: #1e1e2e;
+            --border-hover: #2a2a3e;
+            --text: #e2e2ea;
+            --text-muted: #6b6b7b;
+            --accent: #ff6b35;
+            --accent-glow: rgba(255, 107, 53, 0.15);
+            --accent2: #ff9f43;
+            --green: #2ecc71;
+            --red: #e74c3c;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 60px 0 40px;
+        }
+        .logo {
+            width: 64px; height: 64px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            font-size: 28px;
+            font-weight: 900;
+            color: white;
+            box-shadow: 0 8px 32px var(--accent-glow);
+        }
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Main Timer */
+        .timer-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 48px 32px;
+            text-align: center;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        .timer-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+        }
+        .timer-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            margin-bottom: 24px;
+        }
+        .timer-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .timer-unit {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 16px;
+        }
+        .timer-value {
+            font-size: 3rem;
+            font-weight: 900;
+            line-height: 1;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+        }
+        .timer-name {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .wipe-date {
+            margin-top: 32px;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+        .wipe-date strong {
+            color: var(--text);
+        }
+
+        /* Status Cards */
+        .stats-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .stat-box h3 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        .stat-value.green { color: var(--green); }
+        .stat-value.red { color: var(--red); }
+        .stat-detail {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* History */
+        .history-section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 40px;
+        }
+        .history-section h2 {
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .wipe-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .wipe-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.2s;
+        }
+        .wipe-item:hover {
+            background: var(--card-hover);
+            border-color: var(--border-hover);
+        }
+        .wipe-item.current {
+            border-color: var(--accent);
+            background: var(--accent-glow);
+        }
+        .wipe-date-text {
+            font-weight: 600;
+        }
+        .wipe-ago {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+        .wipe-status {
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+        }
+        .wipe-status.past { color: var(--green); }
+        .wipe-status.current { color: var(--accent); background: var(--accent-glow); }
+        .wipe-status.future { color: var(--text-muted); }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+        }
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        @media (max-width: 640px) {
+            .timer-grid { grid-template-columns: repeat(2, 1fr); }
+            .stats-row { grid-template-columns: 1fr; }
+            h1 { font-size: 1.75rem; }
+            .timer-value { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">R</div>
+            <h1>RUST Force Wipe</h1>
+            <p class="subtitle">Track official server wipes — first Thursday of every month</p>
+        </header>
+
+        <div class="timer-card">
+            <div class="timer-label">Next Force Wipe In</div>
+            <div class="timer-grid">
+                <div class="timer-unit">
+                    <div class="timer-value" id="days">--</div>
+                    <div class="timer-name">Days</div>
+                </div>
+                <div class="timer-unit">
+                    <div class="timer-value" id="hours">--</div>
+                    <div class="timer-name">Hours</div>
+                </div>
+                <div class="timer-unit">
+                    <div class="timer-value" id="minutes">--</div>
+                    <div class="timer-name">Minutes</div>
+                </div>
+                <div class="timer-unit">
+                    <div class="timer-value" id="seconds">--</div>
+                    <div class="timer-name">Seconds</div>
+                </div>
+            </div>
+            <div class="wipe-date">
+                Next wipe: <strong id="next-wipe-date">--</strong>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-box">
+                <h3>Previous Wipe</h3>
+                <div class="stat-value green" id="prev-time">--</div>
+                <div class="stat-detail" id="prev-date">--</div>
+            </div>
+            <div class="stat-box">
+                <h3>Time Since Last Wipe</h3>
+                <div class="stat-value red" id="elapsed-time">--</div>
+                <div class="stat-detail">and counting since last force wipe</div>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <h2>📅 Wipe History</h2>
+            <div class="wipe-list" id="wipe-history"></div>
+        </div>
+
+        <footer>
+            <p>Force wipes happen at <strong>19:00 UTC</strong> on the first Thursday of each month</p>
+            <p style="margin-top:8px">Built for the RUST community · <a href="https://github.com/jlaiii/rust-force-wipe">GitHub</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // RUST force wipes: first Thursday of every month at 19:00 UTC
+        function getWipeDates() {
+            const now = new Date();
+            const wipes = [];
+            
+            // Generate wipes for last 6 months + next 6 months
+            for (let i = -6; i <= 6; i++) {
+                const d = new Date(now.getFullYear(), now.getMonth() + i, 1, 19, 0, 0);
+                // Find first Thursday
+                while (d.getDay() !== 4) {
+                    d.setDate(d.getDate() + 1);
+                }
+                wipes.push(new Date(d));
+            }
+            
+            return wipes.sort((a, b) => a - b);
+        }
+
+        function formatTimeDiff(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(seconds / 60);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+            
+            if (days > 0) return `${days}d ${hours % 24}h ${minutes % 60}m`;
+            if (hours > 0) return `${hours}h ${minutes % 60}m ${seconds % 60}s`;
+            if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+            return `${seconds}s`;
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('en-US', {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            }) + ' 19:00 UTC';
+        }
+
+        function updateTimer() {
+            const now = new Date();
+            const wipes = getWipeDates();
+            
+            // Find next and previous wipes
+            let nextWipe = null;
+            let prevWipe = null;
+            
+            for (let i = 0; i < wipes.length; i++) {
+                if (wipes[i] > now) {
+                    nextWipe = wipes[i];
+                    prevWipe = wipes[i - 1];
+                    break;
+                }
+            }
+            
+            if (!nextWipe || !prevWipe) return;
+            
+            // Update countdown
+            const toNext = nextWipe - now;
+            document.getElementById('days').textContent = Math.floor(toNext / (1000 * 60 * 60 * 24));
+            document.getElementById('hours').textContent = Math.floor((toNext / (1000 * 60 * 60)) % 24);
+            document.getElementById('minutes').textContent = Math.floor((toNext / (1000 * 60)) % 60);
+            document.getElementById('seconds').textContent = Math.floor((toNext / 1000) % 60);
+            document.getElementById('next-wipe-date').textContent = formatDate(nextWipe);
+            
+            // Update previous wipe stats
+            const sincePrev = now - prevWipe;
+            document.getElementById('prev-time').textContent = formatTimeDiff(sincePrev) + ' ago';
+            document.getElementById('prev-date').textContent = formatDate(prevWipe);
+            document.getElementById('elapsed-time').textContent = formatTimeDiff(sincePrev);
+            
+            // Build history
+            const historyEl = document.getElementById('wipe-history');
+            historyEl.innerHTML = '';
+            
+            wipes.slice(-8).forEach(wipe => {
+                const isPast = wipe < now;
+                const isCurrent = Math.abs(wipe - prevWipe) < 1000;
+                const isFuture = wipe > now;
+                
+                const item = document.createElement('div');
+                item.className = 'wipe-item' + (isCurrent ? ' current' : '');
+                
+                const diff = isPast ? now - wipe : wipe - now;
+                const timeText = isFuture 
+                    ? 'in ' + formatTimeDiff(diff) 
+                    : formatTimeDiff(diff) + ' ago';
+                
+                const statusClass = isCurrent ? 'current' : (isPast ? 'past' : 'future');
+                const statusText = isCurrent ? 'LAST WIPE' : (isPast ? 'COMPLETED' : 'UPCOMING');
+                
+                item.innerHTML = `
+                    <div>
+                        <div class="wipe-date-text">${formatDate(wipe)}</div>
+                        <div class="wipe-ago">${timeText}</div>
+                    </div>
+                    <div class="wipe-status ${statusClass}">${statusText}</div>
+                `;
+                
+                historyEl.appendChild(item);
+            });
+        }
+
+        updateTimer();
+        setInterval(updateTimer, 1000);
+    </script>
+</body>
+</html>
